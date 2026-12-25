@@ -90,22 +90,29 @@ function dialogBox(title, body) {
   dialog.showModal()
   icons()
 }
+function glanceLink() {
+  return 'http://maglev.proxy.rlwy.net:11252/' + code + '.png'
+}
 function display() {
   if (!code)
     return dialogBox(
       'Display',
-      `<p>Waiting for the first sync. Check your connection and reopen Display.</p>`,
+      '<p>Waiting for the first sync. Check your connection and reopen Display.</p>',
     )
   const url = location.origin + '/?watch=' + code
   dialogBox(
     'Connect display',
-    `<p>Open the live board in a browser on a TV, tablet or laptop.</p>
-    <div class="row"><a class="button primary" target="_blank" href="${url}">Open board</a>${btn('copyLink', 'Copy link')}</div>
-    <h3>Glance Scroll · Studio</h3>
-    <p>For Private Apps, run the <a href="/relay.cjs" download>Mac relay</a> on the same Wi-Fi as your Scroll with <code>node ~/Downloads/relay.cjs</code>. Enter this display code when prompted.</p>
-    <div class="row"><code>${code}</code>${btn('copy', 'Copy')}</div>
-    <p>In GLANCE Setup → Apps → Private Apps → +, paste the HTTP address the relay prints. Choose width 192, the shortest refresh and only this app. Movement and refresh depend on firmware.</p>
-    <a href="/api/game?format=panel&code=${code}" target="_blank">Preview current PNG ↗</a> · <a href="https://github.com/maddoxp111/glancescoreboard#glance-scroll" target="_blank">Setup guide ↗</a>`,
+    `<h3>Glance Scroll · Studio</h3>
+    <img class="panel" src="/api/game?format=panel&code=${code}" alt="Scoreboard snapshot">
+    <p>Copy this link once. It stays the same for every game in this browser.</p>
+    ${btn('copy', 'Copy Glance link', 'primary')}
+    <input class="glance-url" readonly aria-label="Glance link" value="${glanceLink()}">
+    <p>Open GLANCE Setup → Apps → Private Apps → +. Paste the link, set the width to <strong>192</strong> and choose the shortest refresh available. Select only this app.</p>
+    <p>The Scroll controls movement and refresh timing. Anyone with the link can see the score.</p>
+    <h3>Live browser display</h3>
+    <p>For a fixed board with a ticking clock, open this on a TV, tablet or laptop.</p>
+    <div class="row"><a class="button" target="_blank" href="${url}">Open board</a>${btn('copyLink', 'Copy link')}</div>
+    <details><summary>Glance Dev Studio</summary><p>Display code <code>${code}</code></p></details>`,
   )
 }
 function audioMenu() {
@@ -236,11 +243,12 @@ document.addEventListener('click', async (e) => {
     case 'copyLink':
       try {
         await navigator.clipboard.writeText(
-          action === 'copy' ? code : location.origin + '/?watch=' + code,
+          action === 'copy' ? glanceLink() : location.origin + '/?watch=' + code,
         )
         toast('Copied')
       } catch {
-        toast('Select and copy the link manually')
+        if (action === 'copy') dialog.querySelector('input').select()
+        else prompt('Copy the browser display link', location.origin + '/?watch=' + code)
       }
       return
     case 'horn':
