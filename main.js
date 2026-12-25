@@ -93,6 +93,26 @@ function dialogBox(title, body) {
 function glanceLink() {
   return 'http://maglev.proxy.rlwy.net:11252/' + code + '.png'
 }
+async function checkTiming(label) {
+  if (!dialog.open || !label.isConnected) return
+  try {
+    const r = await fetch('/api/game?format=timing&code=' + code, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5500),
+    })
+    if (!r.ok) throw Error()
+    const { count, age, interval } = await r.json()
+    const last = 'Last request ' + Math.floor(age / 1000) + 's ago'
+    label.textContent = !count
+      ? 'No image requests in the last minute.'
+      : count === 1
+        ? last + ' · Waiting for another request'
+        : 'Average ' + (interval / 1000).toFixed(2) + 's between requests · ' + last
+  } catch {
+    label.textContent = 'Refresh check unavailable. Retrying…'
+  }
+  if (dialog.open && label.isConnected) setTimeout(() => checkTiming(label), 3000)
+}
 function display() {
   if (!code)
     return dialogBox(
@@ -107,13 +127,16 @@ function display() {
     <p>Copy this link once. It stays the same for every game in this browser.</p>
     ${btn('copy', 'Copy Glance link', 'primary')}
     <input class="glance-url" readonly aria-label="Glance link" value="${glanceLink()}">
-    <p>Open GLANCE Setup → Apps → Private Apps → +. Paste the link, set the width to <strong>192</strong> and choose the shortest refresh available. Select only this app.</p>
-    <p>The Scroll controls movement and refresh timing. Anyone with the link can see the score.</p>
+    <p>Open GLANCE Setup → Apps → Private Apps → +. Paste the link, set width to <strong>192</strong> and refresh to <strong>1 second</strong>. Select only this app.</p>
+    <h3>Glance link activity</h3>
+    <p id="timing">Checking requests…</p>
+    <p>This measures downloads from the link. The Scroll controls movement and when it draws each frame. Anyone with the link can see the score.</p>
     <h3>Live browser display</h3>
     <p>For a fixed board with a ticking clock, open this on a TV, tablet or laptop.</p>
     <div class="row"><a class="button" target="_blank" href="${url}">Open board</a>${btn('copyLink', 'Copy link')}</div>
     <details><summary>Glance Dev Studio</summary><p>Display code <code>${code}</code></p></details>`,
   )
+  checkTiming($('#timing'))
 }
 function audioMenu() {
   dialogBox(

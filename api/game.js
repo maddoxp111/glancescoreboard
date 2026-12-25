@@ -69,6 +69,15 @@ export default async function handler(req, res) {
     const { code, format } = req.query
     if (typeof code !== 'string' || !/^[0-9a-f]{16}$/.test(code))
       return res.status(400).end()
+    if (format === 'timing') {
+      const timing = await fetch(
+        'http://maglev.proxy.rlwy.net:11252/' + code + '.json',
+        { redirect: 'error', signal: AbortSignal.timeout(3500) },
+      )
+      if (!timing.ok) return res.status(503).end()
+      const { count, age, interval } = await timing.json()
+      return res.json({ count, age, interval })
+    }
     const file = await get('games/' + code + '.json', {
       access: 'private',
       useCache: false,

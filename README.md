@@ -13,8 +13,9 @@ Keep the controller tab visible. In Audio, select an AirPlay speaker or use Cont
 The Studio uses one 192×32 frame. The image has no animation. The device controls movement, rotation and refresh. For a continuously ticking clock and a stationary board, use the browser display. A Scroll can show only a snapshot at its last refresh.
 
 1. On your phone, [open Courtside](https://glancescoreboard.vercel.app), start a game, and wait for Synced. Tap Display → Copy Glance link.
-2. Open GLANCE Setup → Apps → Private Apps → +. Paste the full link including the port and .png ending. Use width 192 and the shortest refresh offered. Save and enable only this app on the Scroll.
-3. Return to the controller to keep score. Use the same browser for future games to keep the link. No computer is needed. If the board stays blank, verify that the URL and port were saved intact and test the link on the same Wi-Fi.
+2. Open GLANCE Setup → Apps → Private Apps → +. Paste the full link including the port and .png ending. Use width 192 and a 1-second refresh if accepted. Save and enable only this app on the Scroll.
+3. Return to Display → Glance link activity. The average uses up to nine successful image requests in the last minute. It includes any reader using that link, excludes the controller preview, and measures requests, not physical screen updates. The Scroll moves frames in firmware. Selecting only one app does not guarantee stationary playback.
+4. Return to the controller to keep score. Use the same browser for future games to keep the link. No computer is needed. If the board stays blank, verify that the URL and port were saved intact and test the link on the same Wi-Fi.
 
 [Glance Private Apps](https://glance-led.dev/docs/private-apps/) fetch a public PNG over plain HTTP. Vercel hosts the controller, storage and PNG generator. A Railway function (railway/relay.ts) delivered through a TCP proxy on internal port 8080 forwards only public board image requests. The display link is read-only. The device firmware determines which ports it accepts and how frequently it checks the link.
 
