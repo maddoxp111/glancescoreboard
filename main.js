@@ -1,184 +1,354 @@
 import '@fontsource-variable/inter/index.css'
 import '@fontsource/barlow-condensed/700.css'
 import './style.css'
-import {createIcons,ArrowRight,Play,Pause,TimerReset,Monitor,Undo2,Megaphone,Airplay,Settings2,X,Check,Maximize,Volume2,VolumeX} from 'lucide'
-import {startGame,clock,parseTime,period,timeLeft,score,pause,advance,nextLabel,sports} from './game.js'
-import {bright} from './frame.js'
-import {setup} from './setup.js'
-import {horn,prime,airplay} from './horn.js'
-import {publish,watch,code} from './sync.js'
+import {
+  createIcons,
+  ArrowRight,
+  Play,
+  Pause,
+  TimerReset,
+  Monitor,
+  Undo2,
+  Megaphone,
+  Airplay,
+  Settings2,
+  X,
+  Check,
+  Maximize,
+  Volume2,
+  VolumeX,
+} from 'lucide'
+import {
+  startGame,
+  clock,
+  parseTime,
+  period,
+  timeLeft,
+  score,
+  pause,
+  advance,
+  nextLabel,
+  sports,
+} from './game.js'
+import { bright } from './frame.js'
+import { setup } from './setup.js'
+import { horn, prime, airplay } from './horn.js'
+import { publish, watch, code } from './sync.js'
 
-const icons=()=>createIcons({icons:{ArrowRight,Play,Pause,TimerReset,Monitor,Undo2,Megaphone,Airplay,Settings2,X,Check,Maximize,Volume2,VolumeX}})
-const icon=name=>`<i data-lucide="${name}"></i>`
-const $=s=>document.querySelector(s)
-const root=$('main'), dialog=$('dialog')
-const view=new URLSearchParams(location.search).get('watch')
-const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const brand=`<div class="brand"><b><i></i><i></i><i></i></b>Courtside</div>`
-const btn=(action,label,cls='',disabled=false)=>`<button data-do="${action}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
-let game,history=[],timer,wake
-function toast(s){
+const icons = () =>
+  createIcons({
+    icons: {
+      ArrowRight,
+      Play,
+      Pause,
+      TimerReset,
+      Monitor,
+      Undo2,
+      Megaphone,
+      Airplay,
+      Settings2,
+      X,
+      Check,
+      Maximize,
+      Volume2,
+      VolumeX,
+    },
+  })
+const icon = (name) => `<i data-lucide="${name}"></i>`
+const $ = (s) => document.querySelector(s)
+const root = $('main'),
+  dialog = $('dialog')
+const view = new URLSearchParams(location.search).get('watch')
+const escape = (s) =>
+  s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const brand = `<div class="brand"><b><i></i><i></i><i></i></b>Courtside</div>`
+const btn = (action, label, cls = '', disabled = false) =>
+  `<button data-do="${action}" class="${cls}" ${disabled ? 'disabled' : ''}>${label}</button>`
+let game,
+  history = [],
+  timer,
+  wake
+function toast(s) {
   clearTimeout(timer)
-  $('#toast').textContent=s
-  timer=setTimeout(()=>$('#toast').textContent='',3200)
+  $('#toast').textContent = s
+  timer = setTimeout(() => ($('#toast').textContent = ''), 3200)
 }
-async function stayOn(){
-  if(wake && !wake.released)return
-  try{wake=await navigator.wakeLock.request('screen')}catch{}
+async function stayOn() {
+  if (wake && !wake.released) return
+  try {
+    wake = await navigator.wakeLock.request('screen')
+  } catch {}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&game)stayOn()})
-function sound(){horn(()=>toast('Tap Horn to enable audio'))}
-function dialogBox(title,body){
-  dialog.innerHTML=`<header><h2>${title}</h2><button aria-label="Close" data-do="close">${icon('X')}</button></header>${body}`
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && game) stayOn()
+})
+function sound() {
+  horn(() => toast('Tap Horn to enable audio'))
+}
+function dialogBox(title, body) {
+  dialog.innerHTML = `<header><h2>${title}</h2><button aria-label="Close" data-do="close">${icon('X')}</button></header>${body}`
   dialog.showModal()
   icons()
 }
-function display(){
-  if(!code)return dialogBox('Display',`<p>Waiting for the first sync. Check your connection and reopen Display.</p>`)
-  const url=location.origin+'/?watch='+code
-  dialogBox('Connect display',`<p>Open the live board in a browser on a TV, tablet or laptop.</p>
-    <div class="row"><a class="button primary" target="_blank" href="${url}">Open board</a>${btn('copyLink','Copy link')}</div>
+function display() {
+  if (!code)
+    return dialogBox(
+      'Display',
+      `<p>Waiting for the first sync. Check your connection and reopen Display.</p>`,
+    )
+  const url = location.origin + '/?watch=' + code
+  dialogBox(
+    'Connect display',
+    `<p>Open the live board in a browser on a TV, tablet or laptop.</p>
+    <div class="row"><a class="button primary" target="_blank" href="${url}">Open board</a>${btn('copyLink', 'Copy link')}</div>
     <h3>Glance Scroll · Studio</h3>
     <p>For Private Apps, run the <a href="/relay.cjs" download>Mac relay</a> on the same Wi-Fi as your Scroll with <code>node ~/Downloads/relay.cjs</code>. Enter this display code when prompted.</p>
-    <div class="row"><code>${code}</code>${btn('copy','Copy')}</div>
+    <div class="row"><code>${code}</code>${btn('copy', 'Copy')}</div>
     <p>In GLANCE Setup → Apps → Private Apps → +, paste the HTTP address the relay prints. Choose width 192, the shortest refresh and only this app. Movement and refresh depend on firmware.</p>
-    <a href="/api/game?format=panel&code=${code}" target="_blank">Preview current PNG ↗</a> · <a href="https://github.com/maddoxp111/glancescoreboard#glance-scroll" target="_blank">Setup guide ↗</a>`)
+    <a href="/api/game?format=panel&code=${code}" target="_blank">Preview current PNG ↗</a> · <a href="https://github.com/maddoxp111/glancescoreboard#glance-scroll" target="_blank">Setup guide ↗</a>`,
+  )
 }
-function audioMenu(){
-  dialogBox('Buzzer & AirPlay',`<p>Keep this screen awake and the controller open. Choose your speaker in iPhone Control Center → AirPlay. Wireless audio may lag.</p>
-    ${airplay?btn('route',icon('Airplay')+' Choose speaker'):''}
-    ${btn('auto','Automatic buzzer · '+(game.rules.sound?'On':'Off'))}
-    ${btn('horn',icon('Megaphone')+' Test buzzer','primary')}`)
+function audioMenu() {
+  dialogBox(
+    'Buzzer & AirPlay',
+    `<p>Keep this screen awake and the controller open. Choose your speaker in iPhone Control Center → AirPlay. Wireless audio may lag.</p>
+    ${airplay ? btn('route', icon('Airplay') + ' Choose speaker') : ''}
+    ${btn('auto', 'Automatic buzzer · ' + (game.rules.sound ? 'On' : 'Off'))}
+    ${btn('horn', icon('Megaphone') + ' Test buzzer', 'primary')}`,
+  )
 }
-function newGame(){
-  game=null
-  history=[]
-  setup(root,(rules,teams)=>{
-    prime()
-    game=startGame(rules,teams)
-    stayOn()
-    save()
-  },`<header>${brand}<small>Scoreboard</small></header>`,icon)
+function newGame() {
+  game = null
+  window.scrollTo(0, 0)
+  history = []
+  setup(
+    root,
+    (rules, teams) => {
+      prime()
+      window.scrollTo(0, 0)
+      game = startGame(rules, teams)
+      stayOn()
+      save()
+    },
+    `<header>${brand}<small>Scoreboard</small></header>`,
+    icon,
+  )
   icons()
 }
-function save(){render();publish(game)}
-function remember(){
-  history.push(structuredClone(game))
-  if(history.length>80)history.shift()
+function save() {
+  render()
+  publish(game)
 }
-function team(t,i){
-  const r=game.rules, football=r.sport==='football'
-  const stat=(field,title,max=99)=>`<div class="stat"><small>${title}</small><div>${btn('stat '+i+' '+field+' -1','−','',!t[field])}<strong>${t[field]}</strong>${btn('stat '+i+' '+field+' 1','+','',t[field]>=max)}</div></div>`
+function remember() {
+  history.push(structuredClone(game))
+  if (history.length > 80) history.shift()
+}
+function team(t, i) {
+  const r = game.rules,
+    football = r.sport === 'football'
+  const stat = (field, title, max = 99) =>
+    `<div class="stat"><small>${title}</small><div>${btn('stat ' + i + ' ' + field + ' -1', '−', '', !t[field])}<strong>${t[field]}</strong>${btn('stat ' + i + ' ' + field + ' 1', '+', '', t[field] >= max)}</div></div>`
   return `<article style="--team:${bright(t.color)}">
     <h2>${escape(t.name)}</h2>
     <div class="score">${t.score}</div>
-    ${view||game.final?'':`<div class="points ${football?'football':''}">${sports[r.sport].points.map(s=>btn('score '+i+' '+s.split('+')[1],s)).join('')}</div>
-    <div class="row fix">${btn('score '+i+' -1','−1','',!t.score)}${btn('ball '+i,game.possession===i?'● Ball':'Ball',game.possession===i?'active':'')}</div>
-    ${r.fouls?stat('fouls','Fouls'):''}
-    ${r.turnovers?stat('turnovers','Turnovers'):''}
-    ${r.timeouts?stat('left','Timeouts left',r.timeouts):''}`}
-    ${view||game.final?`<div class="summary">${[game.possession===i?'● BALL':'',r.fouls?'F '+t.fouls:'',r.turnovers?'GV '+t.turnovers:'',r.timeouts?'T '+t.left:''].filter(Boolean).join(' · ')}</div>`:''}
+    ${
+      view || game.final
+        ? ''
+        : `<div class="points ${football ? 'football' : ''}">${sports[r.sport].points.map((s) => btn('score ' + i + ' ' + s.split('+')[1], s)).join('')}</div>
+    <div class="row fix">${btn('score ' + i + ' -1', '−1', '', !t.score)}${btn('ball ' + i, game.possession === i ? '● Ball' : 'Ball', game.possession === i ? 'active' : '')}</div>
+    ${r.fouls ? stat('fouls', 'Fouls') : ''}
+    ${r.turnovers ? stat('turnovers', 'Turnovers') : ''}
+    ${r.timeouts ? stat('left', 'Timeouts left', r.timeouts) : ''}`
+    }
+    ${view || game.final ? `<div class="summary">${[game.possession === i ? '● BALL' : '', r.fouls ? 'F ' + t.fouls : '', r.turnovers ? 'GV ' + t.turnovers : '', r.timeouts ? 'T ' + t.left : ''].filter(Boolean).join(' · ')}</div>` : ''}
   </article>`
 }
-function render(){
-  const g=game,r=g.rules,timed=!r.target,live=!view&&!g.final
-  const football=r.sport==='football'
-  const winner=g.teams[0].score===g.teams[1].score?'Tie game':escape(g.teams[+(g.teams[1].score>g.teams[0].score)].name)+' wins'
-  const header=`<header>${brand}<span id="sync">${view?'Live':$('#sync')?.textContent||'Connecting'}</span>${view?btn('full',icon('Maximize')):btn('display',icon('Monitor')+' Display')}</header>`
-  const clockBlock=`<div class="clock">
+function render() {
+  const g = game,
+    r = g.rules,
+    timed = !r.target,
+    live = !view && !g.final
+  const football = r.sport === 'football'
+  const winner =
+    g.teams[0].score === g.teams[1].score
+      ? 'Tie game'
+      : escape(g.teams[+(g.teams[1].score > g.teams[0].score)].name) + ' wins'
+  const header = `<header>${brand}<span id="sync">${view ? 'Live' : $('#sync')?.textContent || 'Connecting'}</span>${view ? btn('full', icon('Maximize')) : btn('display', icon('Monitor') + ' Display')}</header>`
+  const clockBlock = `<div class="clock">
     <small>${r.sport} · ${period(g)}</small>
-    ${g.final?`<h1>${winner}</h1>`:timed?`<div id="digits">${clock(timeLeft(g))}</div>`:`<h1>First to ${r.target}</h1><small>Win by ${r.winBy}</small>`}
-    ${live&&timed?`<div class="row clockBtns">${btn('play',g.end?icon('Pause')+' Pause':icon('Play')+' Start',g.end?'amber':'primary',!timeLeft(g))}${btn('edit',icon('TimerReset')+' Set time')}${btn('next',nextLabel(g))}</div>`:''}
-    ${football&&!g.final?`<div class="drive">${view?`Down ${g.down} · ${g.yards||'Goal'} to go`:btn('down','Down '+g.down)+btn('yards',(g.yards||'Goal')+' to go')+btn('first','1st & 10')} </div>`:''}
+    ${g.final ? `<h1>${winner}</h1>` : timed ? `<div id="digits">${clock(timeLeft(g))}</div>` : `<h1>First to ${r.target}</h1><small>Win by ${r.winBy}</small>`}
+    ${live && timed ? `<div class="row clockBtns">${btn('play', g.end ? icon('Pause') + ' Pause' : icon('Play') + ' Start', g.end ? 'amber' : 'primary', !timeLeft(g))}${btn('edit', icon('TimerReset') + ' Set time')}${btn('next', nextLabel(g))}</div>` : ''}
+    ${football && !g.final ? `<div class="drive">${view ? `Down ${g.down} · ${g.yards || 'Goal'} to go` : btn('down', 'Down ' + g.down) + btn('yards', (g.yards || 'Goal') + ' to go') + btn('first', '1st & 10')} </div>` : ''}
     </div>`
-  root.innerHTML=header+`<div class="board">${clockBlock}${g.teams.map(team).join('')}</div>`+
-    (view?'':`<footer>${btn('undo',icon('Undo2')+' Undo','',!history.length)}${btn('horn',icon('Megaphone')+' Horn')}${btn('audio',icon(r.sound?'Volume2':'VolumeX')+' Audio')}${btn('menu',icon('Settings2')+' Game')}</footer>`)
+  root.innerHTML =
+    header +
+    `<div class="board">${clockBlock}${g.teams.map(team).join('')}</div>` +
+    (view
+      ? ''
+      : `<footer>${btn('undo', icon('Undo2') + ' Undo', '', !history.length)}${btn('horn', icon('Megaphone') + ' Horn')}${btn('audio', icon(r.sound ? 'Volume2' : 'VolumeX') + ' Audio')}${btn('menu', icon('Settings2') + ' Game')}</footer>`)
   icons()
 }
 
-function editTime(yards){
-  if(!yards&&game.end){pause(game);save()}
-  dialogBox(yards?'Yards to go':'Set clock',`<form><label>${yards?'Enter 0 for goal':'Minutes or MM:SS'}<input required maxlength="5" value="${yards?game.yards:clock(game.ms)}"></label><button class="primary">Apply</button></form>`)
-  const input=dialog.querySelector('input')
+function editTime(yards) {
+  if (!yards && game.end) {
+    pause(game)
+    save()
+  }
+  dialogBox(
+    yards ? 'Yards to go' : 'Set clock',
+    `<form><label>${yards ? 'Enter 0 for goal' : 'Minutes or MM:SS'}<input required maxlength="5" value="${yards ? game.yards : clock(game.ms)}"></label><button class="primary">Apply</button></form>`,
+  )
+  const input = dialog.querySelector('input')
   input.select()
-  dialog.querySelector('form').onsubmit=e=>{
+  dialog.querySelector('form').onsubmit = (e) => {
     e.preventDefault()
-    const value=yards?Number(input.value):parseTime(input.value)
-    if(!Number.isInteger(value)||value<0||(yards&&value>99))return toast('Check that value')
+    const value = yards ? Number(input.value) : parseTime(input.value)
+    if (!Number.isInteger(value) || value < 0 || (yards && value > 99)) {
+      input.setCustomValidity(
+        yards ? 'Enter 0 to 99' : 'Enter minutes or MM:SS',
+      )
+      input.reportValidity()
+      input.oninput = () => input.setCustomValidity('')
+      return
+    }
     remember()
-    if(yards)game.yards=value
-    else game.ms=value
+    if (yards) game.yards = value
+    else game.ms = value
     dialog.close()
     save()
   }
 }
-document.addEventListener('click',async e=>{
-  const el=e.target.closest('[data-do]')
-  if(!el)return
-  const [action,index,field,amount]=el.dataset.do.split(' ')
-  const i=+index,g=game,t=g?.teams[i]
-  switch(action){
-    case 'close':return dialog.close()
-    case 'full':return document.documentElement.requestFullscreen?.()
-    case 'display':return display()
-    case 'copy':case 'copyLink':
-      try{await navigator.clipboard.writeText(action==='copy'?code:location.origin+'/?watch='+code);toast('Copied')}
-      catch{toast('Select and copy the link manually')}
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-do]')
+  if (!el) return
+  const [action, index, field, amount] = el.dataset.do.split(' ')
+  const i = +index,
+    g = game,
+    t = g?.teams[i]
+  switch (action) {
+    case 'close':
+      return dialog.close()
+    case 'full':
+      return document.documentElement.requestFullscreen?.()
+    case 'display':
+      return display()
+    case 'copy':
+    case 'copyLink':
+      try {
+        await navigator.clipboard.writeText(
+          action === 'copy' ? code : location.origin + '/?watch=' + code,
+        )
+        toast('Copied')
+      } catch {
+        toast('Select and copy the link manually')
+      }
       return
-    case 'horn':return sound()
-    case 'audio':return audioMenu()
-    case 'route':return airplay()
-    case 'auto':g.rules.sound=!g.rules.sound;prime();save();return audioMenu()
-    case 'edit':case 'yards':return editTime(action==='yards')
-    case 'menu':return dialogBox('Game',`<p>${g.rules.target?'First to '+g.rules.target:g.rules.periods+' quarters · '+clock(g.rules.length)+' each · OT '+clock(g.rules.ot)}</p>
-      ${g.final?'':btn('finish','End game')}${btn('new','New game','primary')}`)
+    case 'horn':
+      return sound()
+    case 'audio':
+      return audioMenu()
+    case 'route':
+      return airplay()
+    case 'auto':
+      g.rules.sound = !g.rules.sound
+      prime()
+      save()
+      return audioMenu()
+    case 'edit':
+    case 'yards':
+      return editTime(action === 'yards')
+    case 'menu':
+      return dialogBox(
+        'Game',
+        `<p>${g.rules.target ? 'First to ' + g.rules.target : g.rules.periods + ' quarters · ' + clock(g.rules.length) + ' each · OT ' + clock(g.rules.ot)}</p>
+      ${g.final ? '' : btn('finish', 'End game')}${btn('new', 'New game', 'primary')}`,
+      )
     case 'new':
-      if(!confirm('Replace this game and return to setup?'))return
-      pause(g);g.final=true;publish(g);dialog.close();return newGame()
-    case 'undo':{
-      if(!history.length)return
-      const old=history.pop()
-      if(!old.final && !g.final && old.period===g.period && old.end===g.end && g.end)old.end=g.end
-      else if(old.end)pause(old)
-      game=old
+      if (!confirm('Replace this game and return to setup?')) return
+      pause(g)
+      g.final = true
+      publish(g)
+      dialog.close()
+      return newGame()
+    case 'undo': {
+      if (!history.length) return
+      const old = history.pop()
+      if (old.end && old.end !== g.end) pause(old)
+      game = old
       return save()
     }
-    case 'next':if(timeLeft(g)&&!confirm(nextLabel(g)+' with time left?'))return;break
-    case 'finish':if(!confirm('End this game?'))return;dialog.close();break
+    case 'next':
+      if (timeLeft(g) && !confirm(nextLabel(g) + ' with time left?')) return
+      break
+    case 'finish':
+      if (!confirm('End this game?')) return
+      dialog.close()
+      break
   }
   remember()
-  switch(action){
-    case 'play':prime();if(g.end)pause(g);else g.end=Date.now()+g.ms;break
-    case 'next':advance(g);break
-    case 'finish':pause(g);g.final=true;break
-    case 'score':score(g,i,+field);if(g.final&&g.rules.sound)sound();break
-    case 'ball':g.possession=g.possession===i?-1:i;break
-    case 'stat':t[field]+=Number(amount);if(field==='left' && amount<0)pause(g);break
-    case 'first':g.down=1;g.yards=10;break
-    case 'down':g.down=g.down%4+1;break
+  switch (action) {
+    case 'play':
+      if (g.end) pause(g)
+      else {
+        prime()
+        g.end = Date.now() + g.ms
+      }
+      break
+    case 'next':
+      advance(g)
+      break
+    case 'finish':
+      pause(g)
+      g.final = true
+      break
+    case 'score':
+      score(g, i, +field)
+      if (g.final && g.rules.sound) sound()
+      break
+    case 'ball':
+      g.possession = g.possession === i ? -1 : i
+      break
+    case 'stat':
+      t[field] += Number(amount)
+      if (field === 'left' && amount < 0) pause(g)
+      break
+    case 'first':
+      g.down = 1
+      g.yards = 10
+      break
+    case 'down':
+      g.down = (g.down % 4) + 1
+      break
   }
   save()
 })
-setInterval(()=>{
-  if(!game?.end)return
-  const left=timeLeft(game)
-  if($('#digits'))$('#digits').textContent=clock(left)
-  if(left===0&&!view){
+setInterval(() => {
+  if (!game?.end) return
+  const left = timeLeft(game)
+  if ($('#digits')) $('#digits').textContent = clock(left)
+  if (left === 0 && !view) {
     pause(game)
-    if(game.rules.sound)sound()
+    if (game.rules.sound) sound()
     save()
   }
-},80)
-if(view){
-  document.body.className='viewer'
-  root.textContent='Connecting to scoreboard…'
+}, 80)
+if (view) {
+  document.body.className = 'viewer'
+  root.textContent = 'Connecting to scoreboard…'
   stayOn()
-  watch(view,g=>{game=g;render()},()=>{
-    if($('#sync'))$('#sync').textContent='Offline · last score'
-    else root.textContent='Waiting for game · check the link'
-  })
-}else if(localStorage.game){
-  game=JSON.parse(localStorage.game)
+  watch(
+    view,
+    (g) => {
+      game = g
+      render()
+    },
+    () => {
+      if ($('#sync')) $('#sync').textContent = 'Offline · last score'
+      else root.textContent = 'Waiting for game · check the link'
+    },
+  )
+} else if (localStorage.game) {
+  game = JSON.parse(localStorage.game)
   stayOn()
   save()
-}else newGame()
+} else newGame()

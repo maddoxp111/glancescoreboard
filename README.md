@@ -13,9 +13,9 @@ Keep the controller tab visible. In Audio, select an AirPlay speaker or use Cont
 The Studio uses one 192×32 frame. The image has no animation. The device controls movement, rotation and refresh. For a continuously ticking clock and a stationary board, use the browser display. A Scroll can show only a snapshot at its last refresh.
 
 1. Start a game and tap Display. Copy the 16-character display code.
-2. [Glance Private Apps](https://glance-led.dev/docs/private-apps/) fetch PNGs over plain HTTP. Vercel redirects to HTTPS. On a Mac with Node 22+ on the same Wi-Fi as the Scroll, download [relay.cjs](https://glancescoreboard.vercel.app/relay.cjs) and run `node ~/Downloads/relay.cjs`. From this repository run `node public/relay.cjs` instead.
+2. [Glance Private Apps](https://glance-led.dev/docs/private-apps/) fetch PNGs over plain HTTP. Vercel redirects to HTTPS. On this Mac, double-click Start-Glance.command from the repository. On another Mac with Node 22+ on the same Wi-Fi as the Scroll, download [relay.cjs](https://glancescoreboard.vercel.app/relay.cjs) and run `node ~/Downloads/relay.cjs`. From this repository run `node public/relay.cjs` instead.
 3. Enter the code. Leave the Mac awake and the terminal open. Allow local network access. Check the printed address from the phone on Wi-Fi. Anyone who can access the URL can see the board.
-4. In GLANCE Setup → Apps → Private Apps → +, enter the printed HTTP URL, width 192, and the shortest refresh the device allows. Select only that app. Stop the relay with Ctrl+C. If the Mac address on the network changes, update the URL.
+4. In GLANCE Setup → Apps → Private Apps → +, enter the printed HTTP URL, width 192, and the shortest refresh the device allows. Select only that app. Stop the relay with Ctrl+C. If the Mac’s local IP changes, update the URL.
 
 Alternatively, open this folder in Glance Dev Studio, enter the code in Display code, or leave it blank for demo. The public GDN manifest uses a five-minute interval for free text. No catalog submission is needed for Private Apps.
 
