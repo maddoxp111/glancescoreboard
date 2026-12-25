@@ -1,0 +1,20 @@
+gdn: 1
+id: glancescoreboard
+version: 1.0.0
+name: Courtside Scoreboard
+author: Wavernrs
+category: Sports
+description: One fixed basketball or football scoreboard controlled from your phone.
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [board]
+inputs:
+  - key: board
+    type: string
+    app_input_type: free-text
+    label: Display code
+    default: ""
+    help: Copy the read-only code from Display on your phone. Leave blank for a demo.
+
