@@ -1,0 +1,24 @@
+# Courtside
+
+[Open the phone controller](https://glancescoreboard.vercel.app). Choose a sport, team names and colors, then timed or first-to rules. Tap Start game. The game clock starts separately. Type minutes or MM:SS under Set time. Set OT to 0:00 to allow a tie. At zero, confirm the score before tapping Next quarter, Overtime or End game. First-to games finish automatically. Undo corrects the last action.
+
+In football, tap Down to cycle, yards to edit (zero means goal), or 1st & 10 to reset. +2 covers a conversion or safety. Taking a timeout pauses the clock. On the panel F means fouls, GV turnovers, T timeouts left and a dot means possession. Turn off both foul and turnover tracking for larger scores. Names are shortened to nine LED characters.
+
+## Audio and sharing
+
+Keep the controller tab visible. In Audio, select an AirPlay speaker or use Control Center and test the horn before play. Device sleep, background tabs and wireless latency affect timing. Automatic sound triggers at zero and on a winning first-to score. Display → Copy link opens a fixed live board in a second browser. Network delays affect score updates. Use one controlling tab. Its local browser storage saves control access and the current game. Clearing it loses control. Each new game on that browser reuses the same public display link.
+
+## Glance Scroll
+
+The Studio uses one 192×32 frame. The image has no animation. The device controls movement, rotation and refresh. For a continuously ticking clock and a stationary board, use the browser display. A Scroll can show only a snapshot at its last refresh.
+
+1. Start a game and tap Display. Copy the 16-character display code.
+2. [Glance Private Apps](https://glance-led.dev/docs/private-apps/) fetch PNGs over plain HTTP. Vercel redirects to HTTPS. On a Mac with Node 22+ on the same Wi-Fi as the Scroll, download [relay.cjs](https://glancescoreboard.vercel.app/relay.cjs) and run `node ~/Downloads/relay.cjs`. From this repository run `node public/relay.cjs` instead.
+3. Enter the code. Leave the Mac awake and the terminal open. Allow local network access. Check the printed address from the phone on Wi-Fi. Anyone who can access the URL can see the board.
+4. In GLANCE Setup → Apps → Private Apps → +, enter the printed HTTP URL, width 192, and the shortest refresh the device allows. Select only that app. Stop the relay with Ctrl+C. If the Mac address on the network changes, update the URL.
+
+Alternatively, open this folder in Glance Dev Studio, enter the code in Display code, or leave it blank for demo. The public GDN manifest uses a five-minute interval for free text. No catalog submission is needed for Private Apps.
+
+## Development
+
+Node 22.12+ or 24, `npm ci`, `npm test`, `npm run build`. Use `vercel dev` with a private Vercel Blob store connected (BLOB_READ_WRITE_TOKEN) for the full API. `npm run dev` serves the frontend only. The API saves one snapshot per controller on changes. It derives a public read code from a random controller key, and computes remaining time from an absolute deadline. Browser viewers poll while visible. Game state persists until overwritten or manually deleted from storage.
