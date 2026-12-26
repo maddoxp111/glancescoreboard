@@ -101,24 +101,27 @@ async function checkTiming(label) {
       signal: AbortSignal.timeout(5500),
     })
     if (!r.ok) throw Error()
-    const { count, age, interval, score: served } = await r.json()
+    const { count, age, interval, score: served, clock: sentClock } = await r.json()
     if (!label.isConnected) return
     if (served) {
       const current = game.teams.map((t) => t.score).join('-')
       $('#served').textContent =
         'Last score sent: ' +
-        served +
+        served + (sentClock ? ' · ' + sentClock : '') +
         (current === served ? '' : ' · Phone: ' + current)
     } else $('#served').textContent = ''
     const last = 'Last request ' + Math.floor(age / 1000) + 's ago'
     label.textContent = !count
-      ? 'No requests in the last minute. Check that the saved Glance link matches the one above and that this app is active.'
+      ? 'No requests in the last 10 minutes. Check that the saved Glance link matches the one above and that this app is active.'
       : count === 1
         ? last + ' · Waiting for another request'
         : 'Average ' +
           (interval / 1000).toFixed(2) +
           's between requests · ' +
           last
+    if (interval > 2500 || age > 5000) {
+      label.textContent += '. The panel can show an older score between requests.'
+    }
   } catch {
     label.textContent = 'Refresh check unavailable. Retrying…'
   }
@@ -139,7 +142,7 @@ function display() {
     <p>This link stays the same across games and sports. Save it in GLANCE Setup once.</p>
     ${btn('copy', 'Copy Glance link', 'primary')}
     <input class="glance-url" readonly aria-label="Glance link" value="${glanceLink()}">
-    <p>Open GLANCE Setup → Apps → Private Apps → +. Paste the link, set width to <strong>192</strong> and refresh to <strong>1 second</strong>. Select only this app.</p>
+    <p>Open GLANCE Setup → Apps → Private Apps → +. Paste the link, set width to <strong>192</strong> and request a <strong>1 second</strong> refresh. Check the actual rate below. Select only this app.</p>
     <h3>Glance link activity</h3>
     <strong id="served"></strong>
     <p id="timing">Checking requests…</p>

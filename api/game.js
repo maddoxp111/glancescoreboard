@@ -95,8 +95,8 @@ export default async function handler(req, res) {
         { redirect: 'error', signal: AbortSignal.timeout(3500) },
       )
       if (!timing.ok) return res.status(503).end()
-      const { count, age, interval, score } = await timing.json()
-      return res.json({ count, age, interval, score })
+      const { count, age, interval, score, clock } = await timing.json()
+      return res.json({ count, age, interval, score, clock })
     }
     const file = await get('games/' + storage + '.json', {
       access: 'private',

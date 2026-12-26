@@ -14,12 +14,16 @@ The Studio uses one 192×32 frame. The image has no animation. The device contro
 
 1. On your phone, [open Courtside](https://glancescoreboard.vercel.app), start a game, and wait for Synced. Tap Display → Copy Glance link.
 2. Open GLANCE Setup → Apps → Private Apps → +. Paste the full link including the port and .png ending. Use width 192 and a 1-second refresh if accepted. Save and enable only this app on the Scroll.
-3. Return to Display → Glance link activity. Last score sent shows the most recent image served through the link. The average uses up to nine successful image requests in the last minute. It includes any reader using that link, excludes the controller preview, and measures requests, not physical screen updates. The Scroll moves frames in firmware. Selecting only one app does not guarantee stationary playback.
+3. Return to Display → Glance link activity. Last score sent shows the score and clock in the most recent image served through the link. The average uses up to nine successful image requests in the last ten minutes. It includes any reader using that link, excludes the controller preview, and measures requests, not physical screen updates. The Scroll moves frames in firmware. Selecting only one app does not guarantee stationary playback.
 4. Return to the controller to keep score. New games use the same Glance URL. Use your private controller link when switching browsers. No computer is needed. If the board stays blank, verify that the URL and port were saved intact and test the link on the same Wi-Fi.
 
 [Glance Private Apps](https://glance-led.dev/docs/private-apps/) fetch a public PNG over plain HTTP. Vercel hosts the controller, storage and PNG generator. A Railway function (railway/relay.ts) delivered through a TCP proxy on internal port 8080 forwards only public board image requests. The display link is read-only. The device firmware determines which ports it accepts and how frequently it checks the link.
 
 Alternatively, open this folder in Glance Dev Studio, enter the code in Display code, or leave it blank for demo. The public GDN manifest uses a five-minute interval for free text. No catalog submission is needed for Private Apps.
+
+## Pairing an existing installation
+
+An optional production variable `COURTSIDE_PAIR` maps two existing board IDs belonging to the same owner. Set it to `storageId:displayId`. Both controller credentials then operate the game stored under storageId, and both display URLs serve that game. The earlier display snapshot is preserved separately. Use only for boards that should share viewing and control permissions.
 
 ## Development
 
