@@ -44,7 +44,7 @@ export async function restore(key) {
   const id = await idFor(key)
   const snapshot = await read(id)
   writer = localStorage.writer = key
-  code = localStorage.boardCode = id
+  code = localStorage.boardCode = snapshot.displayCode || id
   return store(snapshot)
 }
 export async function resume() {
@@ -93,6 +93,7 @@ async function send() {
         )
         return location.reload()
       }
+      code = localStorage.boardCode = current.displayCode || code
       version = localStorage.boardVersion = current.version
     } else {
       if (!response.ok) throw Error()

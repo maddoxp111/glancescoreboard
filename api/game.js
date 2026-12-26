@@ -41,6 +41,17 @@ const schema = z.object({
   yards: num(99),
   final: bool,
 })
+// Pair a previously installed panel and its replacement controller without
+// rotating either URL or copying stale game data over the current snapshot.
+function boardFor(id) {
+  const pair = process.env.COURTSIDE_PAIR || ''
+  if (/^[a-f0-9]{16}:[a-f0-9]{16}$/.test(pair)) {
+    const [storage, display] = pair.split(':')
+    if (id === storage || id === display) return { storage, display }
+  }
+  return { storage: id, display: id }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   try {
@@ -57,9 +68,11 @@ export default async function handler(req, res) {
       const result = schema.safeParse(req.body)
       if (!result.success) return res.status(422).end()
       const code = createHash('sha256').update(token).digest('hex').slice(0, 16)
+      const { storage, display } = boardFor(code)
       const previous = req.headers['x-board-version']
+      if (code !== storage && !previous) return res.status(409).end()
       const saved = await put(
-        'games/' + code + '.json',
+        'games/' + storage + '.json',
         JSON.stringify(result.data),
         {
           access: 'private',
@@ -69,22 +82,23 @@ export default async function handler(req, res) {
           contentType: 'application/json',
         },
       )
-      return res.json({ code, version: saved.etag })
+      return res.json({ code: display, version: saved.etag })
     }
     if (req.method !== 'GET') return res.status(405).end()
     const { code, format } = req.query
     if (typeof code !== 'string' || !/^[0-9a-f]{16}$/.test(code))
       return res.status(400).end()
+    const { storage, display } = boardFor(code)
     if (format === 'timing') {
       const timing = await fetch(
-        'http://maglev.proxy.rlwy.net:11252/' + code + '.json',
+        'http://maglev.proxy.rlwy.net:11252/' + display + '.json',
         { redirect: 'error', signal: AbortSignal.timeout(3500) },
       )
       if (!timing.ok) return res.status(503).end()
       const { count, age, interval, score } = await timing.json()
       return res.json({ count, age, interval, score })
     }
-    const file = await get('games/' + code + '.json', {
+    const file = await get('games/' + storage + '.json', {
       access: 'private',
       useCache: false,
     })
@@ -92,10 +106,11 @@ export default async function handler(req, res) {
     const game = await new Response(file.stream).json()
     const now = Date.now()
     if (format === 'json')
-      return res.json({ game, now, version: file.blob.etag })
+      return res.json({ game, now, version: file.blob.etag, displayCode: display })
     const board = frame(game, now)
     if (format === 'panel') {
       res.setHeader('X-Board-Score', board.teams.map((t) => t.score).join('-'))
+      res.setHeader('X-Board-Clock', board.top + ' ' + board.center)
       res.setHeader('Content-Type', 'image/png')
       return res.send(panel(board))
     }
