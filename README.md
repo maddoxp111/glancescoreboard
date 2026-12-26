@@ -6,7 +6,7 @@ In football, tap Down to cycle, yards to edit (zero means goal), or 1st & 10 to 
 
 ## Audio and sharing
 
-Keep the controller tab visible. In Audio, select an AirPlay speaker or use Control Center and test the horn before play. Device sleep, background tabs and wireless latency affect timing. Automatic sound triggers at zero and on a winning first-to score. Display → Copy link opens a fixed live board in a second browser. Network delays affect score updates. Use one controlling tab. Its local browser storage saves control access and the current game. Clearing it loses control. Each new game on that browser reuses the same public display link.
+Keep the controller tab visible. In Audio, select an AirPlay speaker or use Control Center and test the horn before play. Device sleep, background tabs and wireless latency affect timing. Automatic sound triggers at zero and on a winning first-to score. Display → Copy link opens a fixed live board in a second browser. Network delays affect score updates. Use one controller at a time. Under Display → Keep this board, save the private controller link somewhere safe. Open it to restore the same board on another phone or after clearing storage. Anyone with that link can control the game. Never paste it into GLANCE Setup. Reopening the controller loads the latest game, and a stale controller must reload before changing newer scores.
 
 ## Glance Scroll
 
@@ -14,8 +14,8 @@ The Studio uses one 192×32 frame. The image has no animation. The device contro
 
 1. On your phone, [open Courtside](https://glancescoreboard.vercel.app), start a game, and wait for Synced. Tap Display → Copy Glance link.
 2. Open GLANCE Setup → Apps → Private Apps → +. Paste the full link including the port and .png ending. Use width 192 and a 1-second refresh if accepted. Save and enable only this app on the Scroll.
-3. Return to Display → Glance link activity. The average uses up to nine successful image requests in the last minute. It includes any reader using that link, excludes the controller preview, and measures requests, not physical screen updates. The Scroll moves frames in firmware. Selecting only one app does not guarantee stationary playback.
-4. Return to the controller to keep score. Use the same browser for future games to keep the link. No computer is needed. If the board stays blank, verify that the URL and port were saved intact and test the link on the same Wi-Fi.
+3. Return to Display → Glance link activity. Last score sent shows the most recent image served through the link. The average uses up to nine successful image requests in the last minute. It includes any reader using that link, excludes the controller preview, and measures requests, not physical screen updates. The Scroll moves frames in firmware. Selecting only one app does not guarantee stationary playback.
+4. Return to the controller to keep score. New games use the same Glance URL. Use your private controller link when switching browsers. No computer is needed. If the board stays blank, verify that the URL and port were saved intact and test the link on the same Wi-Fi.
 
 [Glance Private Apps](https://glance-led.dev/docs/private-apps/) fetch a public PNG over plain HTTP. Vercel hosts the controller, storage and PNG generator. A Railway function (railway/relay.ts) delivered through a TCP proxy on internal port 8080 forwards only public board image requests. The display link is read-only. The device firmware determines which ports it accepts and how frequently it checks the link.
 

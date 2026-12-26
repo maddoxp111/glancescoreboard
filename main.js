@@ -33,7 +33,7 @@ import {
 import { bright } from './frame.js'
 import { setup } from './setup.js'
 import { horn, prime, airplay } from './horn.js'
-import { publish, watch, code } from './sync.js'
+import { publish, watch, code, resume, restore, controlLink } from './sync.js'
 
 const icons = () =>
   createIcons({
@@ -101,17 +101,29 @@ async function checkTiming(label) {
       signal: AbortSignal.timeout(5500),
     })
     if (!r.ok) throw Error()
-    const { count, age, interval } = await r.json()
+    const { count, age, interval, score: served } = await r.json()
+    if (!label.isConnected) return
+    if (served) {
+      const current = game.teams.map((t) => t.score).join('-')
+      $('#served').textContent =
+        'Last score sent: ' +
+        served +
+        (current === served ? '' : ' · Phone: ' + current)
+    } else $('#served').textContent = ''
     const last = 'Last request ' + Math.floor(age / 1000) + 's ago'
     label.textContent = !count
-      ? 'No image requests in the last minute.'
+      ? 'No requests in the last minute. Check that the saved Glance link matches the one above and that this app is active.'
       : count === 1
         ? last + ' · Waiting for another request'
-        : 'Average ' + (interval / 1000).toFixed(2) + 's between requests · ' + last
+        : 'Average ' +
+          (interval / 1000).toFixed(2) +
+          's between requests · ' +
+          last
   } catch {
     label.textContent = 'Refresh check unavailable. Retrying…'
   }
-  if (dialog.open && label.isConnected) setTimeout(() => checkTiming(label), 3000)
+  if (dialog.open && label.isConnected)
+    setTimeout(() => checkTiming(label), 3000)
 }
 function display() {
   if (!code)
@@ -124,19 +136,29 @@ function display() {
     'Connect display',
     `<h3>Glance Scroll · Studio</h3>
     <img class="panel" src="/api/game?format=panel&code=${code}" alt="Scoreboard snapshot">
-    <p>Copy this link once. It stays the same for every game in this browser.</p>
+    <p>This link stays the same across games and sports. Save it in GLANCE Setup once.</p>
     ${btn('copy', 'Copy Glance link', 'primary')}
     <input class="glance-url" readonly aria-label="Glance link" value="${glanceLink()}">
     <p>Open GLANCE Setup → Apps → Private Apps → +. Paste the link, set width to <strong>192</strong> and refresh to <strong>1 second</strong>. Select only this app.</p>
     <h3>Glance link activity</h3>
+    <strong id="served"></strong>
     <p id="timing">Checking requests…</p>
     <p>This measures downloads from the link. The Scroll controls movement and when it draws each frame. Anyone with the link can see the score.</p>
+    <h3>Keep this board</h3>
+    <p>Save the private controller link to resume on another phone or after clearing browser data. Anyone with this link can change the score. Keep it out of GLANCE Setup.</p>
+    ${btn('backup', 'Copy private controller link')}
     <h3>Live browser display</h3>
     <p>For a fixed board with a ticking clock, open this on a TV, tablet or laptop.</p>
     <div class="row"><a class="button" target="_blank" href="${url}">Open board</a>${btn('copyLink', 'Copy link')}</div>
     <details><summary>Glance Dev Studio</summary><p>Display code <code>${code}</code></p></details>`,
   )
   checkTiming($('#timing'))
+  const preview = dialog.querySelector('.panel')
+  const refresh = setInterval(() => {
+    if (!dialog.open || !preview.isConnected) return clearInterval(refresh)
+    if (preview.complete && !document.hidden)
+      preview.src = '/api/game?format=panel&code=' + code + '&at=' + Date.now()
+  }, 1000)
 }
 function audioMenu() {
   dialogBox(
@@ -262,16 +284,30 @@ document.addEventListener('click', async (e) => {
       return document.documentElement.requestFullscreen?.()
     case 'display':
       return display()
+    case 'backup':
+      try {
+        await navigator.clipboard.writeText(controlLink())
+        el.textContent = 'Controller link copied'
+      } catch {
+        prompt('Save your private controller link', controlLink())
+      }
+      return
     case 'copy':
     case 'copyLink':
       try {
         await navigator.clipboard.writeText(
-          action === 'copy' ? glanceLink() : location.origin + '/?watch=' + code,
+          action === 'copy'
+            ? glanceLink()
+            : location.origin + '/?watch=' + code,
         )
-        toast('Copied')
+        el.textContent = 'Copied ✓'
       } catch {
         if (action === 'copy') dialog.querySelector('input').select()
-        else prompt('Copy the browser display link', location.origin + '/?watch=' + code)
+        else
+          prompt(
+            'Copy the browser display link',
+            location.origin + '/?watch=' + code,
+          )
       }
       return
     case 'horn':
@@ -360,7 +396,9 @@ setInterval(() => {
   if (left === 0 && !view) {
     pause(game)
     if (game.rules.sound) sound()
-    save()
+    // Both displays calculate zero from the deadline. An old tab must never
+    // publish its own score just because its timer expired.
+    render()
   }
 }, 80)
 if (view) {
@@ -378,8 +416,48 @@ if (view) {
       else root.textContent = 'Waiting for game · check the link'
     },
   )
-} else if (localStorage.game) {
-  game = JSON.parse(localStorage.game)
-  stayOn()
-  save()
+} else if (localStorage.game || location.hash.startsWith('#control=')) {
+  boot()
 } else newGame()
+
+async function boot() {
+  root.textContent = 'Loading scoreboard…'
+  const key = location.hash.slice('#control='.length)
+  const restoring = location.hash.startsWith('#control=')
+  try {
+    if (
+      restoring &&
+      localStorage.writer &&
+      key !== localStorage.writer &&
+      !confirm(
+        'Switch this phone to the saved board? Save your current controller link before switching.',
+      )
+    ) {
+      window.history.replaceState(null, '', '/')
+      return location.reload()
+    }
+    game = restoring ? await restore(key) : await resume()
+    if (restoring) window.history.replaceState(null, '', '/')
+    if (!game) {
+      game = JSON.parse(localStorage.game)
+      save()
+    } else {
+      if (game.end && !timeLeft(game)) pause(game)
+      render()
+      $('#sync').textContent = 'Synced'
+    }
+    stayOn()
+  } catch {
+    if (!restoring && localStorage.game) {
+      game = JSON.parse(localStorage.game)
+      render()
+      $('#sync').textContent = 'Local score'
+    } else {
+      root.innerHTML =
+        '<p>Could not load this controller. Check the link and connection.</p><a href="/">Return to Courtside</a>'
+    }
+  }
+}
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#control=')) location.reload()
+})

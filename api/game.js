@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { get, put } from '@vercel/blob'
+import { get, put, BlobPreconditionFailedError } from '@vercel/blob'
 import { z } from 'zod'
 import { frame } from '../frame.js'
 import { panel } from '../png.js'
@@ -57,13 +57,19 @@ export default async function handler(req, res) {
       const result = schema.safeParse(req.body)
       if (!result.success) return res.status(422).end()
       const code = createHash('sha256').update(token).digest('hex').slice(0, 16)
-      await put('games/' + code + '.json', JSON.stringify(result.data), {
-        access: 'private',
-        allowOverwrite: true,
-        addRandomSuffix: false,
-        contentType: 'application/json',
-      })
-      return res.json({ code })
+      const previous = req.headers['x-board-version']
+      const saved = await put(
+        'games/' + code + '.json',
+        JSON.stringify(result.data),
+        {
+          access: 'private',
+          allowOverwrite: true,
+          ...(previous ? { ifMatch: previous } : {}),
+          addRandomSuffix: false,
+          contentType: 'application/json',
+        },
+      )
+      return res.json({ code, version: saved.etag })
     }
     if (req.method !== 'GET') return res.status(405).end()
     const { code, format } = req.query
@@ -75,8 +81,8 @@ export default async function handler(req, res) {
         { redirect: 'error', signal: AbortSignal.timeout(3500) },
       )
       if (!timing.ok) return res.status(503).end()
-      const { count, age, interval } = await timing.json()
-      return res.json({ count, age, interval })
+      const { count, age, interval, score } = await timing.json()
+      return res.json({ count, age, interval, score })
     }
     const file = await get('games/' + code + '.json', {
       access: 'private',
@@ -85,14 +91,18 @@ export default async function handler(req, res) {
     if (!file) return res.status(404).json({ error: 'No game' })
     const game = await new Response(file.stream).json()
     const now = Date.now()
-    if (format === 'json') return res.json({ game, now })
+    if (format === 'json')
+      return res.json({ game, now, version: file.blob.etag })
     const board = frame(game, now)
     if (format === 'panel') {
+      res.setHeader('X-Board-Score', board.teams.map((t) => t.score).join('-'))
       res.setHeader('Content-Type', 'image/png')
       return res.send(panel(board))
     }
     return res.json(board)
   } catch (error) {
+    if (error instanceof BlobPreconditionFailedError)
+      return res.status(409).end()
     console.error('Game storage error', error.name)
     return res.status(503).json({ error: 'Try again' })
   }
